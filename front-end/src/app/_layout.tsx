@@ -1,6 +1,6 @@
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, Image } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { BurgerMenu } from '@/components/burger-menu';
@@ -35,8 +35,15 @@ export default function RootLayout() {
               headerStyle: { backgroundColor: theme.background },
               headerTintColor: theme.text,
               headerShadowVisible: false,
+              headerTitle: () => (
+                <Image
+                  source={require('@/assets/GamePulse Logo kit/01_Controller-Pulse/png/gamepulse_logo1_128w.png')}
+                  style={styles.headerLogo}
+                />
+              ),
+              headerTitleAlign: 'center',
               headerLeft: () => <BurgerMenu />,
-              headerRight: () => <FilterAndSearch />
+              headerRight: () => <FilterAndSearch />,
             }}>
             <Stack.Screen name="index" options={{ title: 'Home Page' }} />
             <Stack.Screen name="about" options={{ title: 'About' }} />
@@ -61,6 +68,11 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  headerLogo: {
+    width: 44,
+    height: 44,
+    resizeMode: 'contain',
   },
   footer: {
     padding: 16,
