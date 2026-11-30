@@ -1,30 +1,16 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, StyleSheet, View, TextInput, FlatList, Text, Alert, Pressable } from "react-native";
+import { Platform, StyleSheet, View, TextInput, FlatList, Text, Alert, Pressable } from "react-native";
 import { read } from "@/api/fetch-wrapper";
+import { router } from "expo-router";
 
 type SearchGame = {
   GameID: number;
   Title: string;
 };
 
-type GameDetails = SearchGame & {
-  Price: number | null;
-};
-
-type GameSummary = {
-  ReviewCount: number;
-  AverageSentiment: number | null;
-  PositiveReviews: number;
-  NegativeReviews: number;
-  NeutralReviews: number;
-};
-
 export default function FilterAndSearch() {
   const [searchText, setSearchText] = useState("");
   const [filteredGames, setFilteredGames] = useState<SearchGame[]>([]);
-  const [selectedGame, setSelectedGame] = useState<GameDetails | null>(null);
-  const [gameSummary, setGameSummary] = useState<GameSummary | null>(null);
-  const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState<string | null>(null);
 
   // making the search prettier by trimming whitespace and filtering results. 
@@ -40,16 +26,12 @@ export default function FilterAndSearch() {
 
     if (!text.trim()) {
       setFilteredGames([]);
-      setSelectedGame(null);
-      setGameSummary(null);
       setDetailsError(null);
     }
   };
 
   const closeSearchResults = () => {
     setFilteredGames([]);
-    setSelectedGame(null);
-    setGameSummary(null);
     setDetailsError(null);
   };
 
@@ -70,7 +52,6 @@ export default function FilterAndSearch() {
       }
     };
 
-    document.addEventListener("pointerdown", handleOutsidePointerDown);
     return () => {
       document.removeEventListener("pointerdown", handleOutsidePointerDown);
     };
@@ -89,8 +70,6 @@ export default function FilterAndSearch() {
         );
         // returns the api data to an array
         setFilteredGames(Array.isArray(data) ? data as SearchGame[] : []);
-        setSelectedGame(null);
-        setGameSummary(null);
         setDetailsError(null);
       } catch (error) {
         setDetailsError(
@@ -119,8 +98,6 @@ export default function FilterAndSearch() {
       );
       const games = Array.isArray(data) ? data as SearchGame[] : [];
       setFilteredGames(games);
-      setSelectedGame(null);
-      setGameSummary(null);
       setDetailsError(null);
 
       if (games.length === 0) {
@@ -136,28 +113,11 @@ export default function FilterAndSearch() {
 
 
   // this opens the game details when a game is selected from the search results
-  const openGameDetails = async (game: SearchGame) => {
-    setDetailsLoading(true);
-    setDetailsError(null);
-    setSelectedGame(null);
-    setGameSummary(null);
+  const openGameDetails = (game: SearchGame) => {
+    closeSearchResults();
+    setSearchText("");
 
-    try {
-
-      // Promise.all to fetch both game details and summary concurrently
-      const [details, summary] = await Promise.all([
-        read(`queries/games/${game.GameID}`),
-        read(`games/${game.GameID}/summary`),
-      ]);
-      setSelectedGame(details as GameDetails);
-      setGameSummary(summary as GameSummary);
-    } catch (error) {
-      setDetailsError(
-        error instanceof Error ? error.message : "Failed to load game details."
-      );
-    } finally {
-      setDetailsLoading(false);
-    }
+    router.push(`/games/${game.GameID}`);
   };
 
   return (
@@ -170,7 +130,6 @@ export default function FilterAndSearch() {
         placeholder="Search for a game..."
         value={searchText}
         onChangeText={handleSearchTextChange}
-        onBlur={closeSearchResults}
       />
       <Pressable style={styles.searchButton} onPress={handleSearch}>
         <Text style={styles.searchButtonText}>Search</Text>
@@ -193,52 +152,9 @@ export default function FilterAndSearch() {
         />
       )}
 
-      {(detailsLoading || detailsError || selectedGame) && (
+      {detailsError && (
         <View style={styles.details}>
-          {detailsLoading && <ActivityIndicator color="#ba191b" />}
-          {detailsError && (
-            <Text style={styles.detailsError}>{detailsError}</Text>
-          )}
-          {selectedGame && (
-            <>
-              <View style={styles.detailsHeader}>
-                <Text style={styles.detailsTitle}>{selectedGame.Title}</Text>
-                <Pressable
-                  onPress={() => {
-                    setSelectedGame(null);
-                    setGameSummary(null);
-                  }}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.closeText}>Close</Text>
-                </Pressable>
-              </View>
-              <Text style={styles.detailText}>
-                Price: {selectedGame.Price == null
-                  ? "N/A"
-                  : selectedGame.Price === 0
-                    ? "Free"
-                    : `$${selectedGame.Price.toFixed(2)}`}
-              </Text>
-              {gameSummary && (
-                <>
-                  <Text style={styles.detailText}>
-                    Reviews: {gameSummary.ReviewCount}
-                  </Text>
-                  {gameSummary.AverageSentiment != null && (
-                    <Text style={styles.detailText}>
-                      Average Sentiment: {gameSummary.AverageSentiment.toFixed(2)}
-                    </Text>
-                  )}
-                  <Text style={styles.detailText}>
-                    Positive: {gameSummary.PositiveReviews} ·
-                    Neutral: {gameSummary.NeutralReviews} ·
-                    Negative: {gameSummary.NegativeReviews}
-                  </Text>
-                </>
-              )}
-            </>
-          )}
+          <Text style={styles.detailsError}>{detailsError}</Text>
         </View>
       )}
     </View>
