@@ -41,6 +41,20 @@ class APIEndpointTests(unittest.TestCase):
         )
         self.assertIn("GET", response.headers["access-control-allow-methods"])
 
+    def test_iis_web_cors_preflight(self):
+        response = self.client.options(
+            "/procedures/games/top/free",
+            headers={
+                "Origin": "http://gamepulse.local",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.headers["access-control-allow-origin"],
+            "http://gamepulse.local",
+        )
+
     def test_direct_list_routes_and_filters(self):
         cases = [
             ("/queries/developers", ("DeveloperID", "DeveloperName"), (1, "Studio"), ()),
